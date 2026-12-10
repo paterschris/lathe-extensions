@@ -45,6 +45,7 @@ KNOWN_LATHE_CAPABILITIES = {
     "ui:views",
     "ui:decorations",
     "diagnostics:read",
+    "agent:threads",
 }
 
 

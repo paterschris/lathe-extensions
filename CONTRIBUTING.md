@@ -51,6 +51,7 @@ lathe_capabilities = ["buffer:read", "buffer:write"]
 | `ui:views` | Showing views, panels and file previews drawn by Lathe (API 0.2, not released yet) |
 | `ui:decorations` | Highlighting and annotating text in the editor (API 0.2, not released yet) |
 | `diagnostics:read` | Reading the errors and warnings language servers report, and hearing when they change (API 0.2, not released yet) |
+| `agent:threads` | Starting agent threads with a prompt, after the user picks the agent (API 0.2, not released yet) |
 
 Lathe skips any extension that lists a
 requirement it does not recognize, so unknown values are rejected by CI.
