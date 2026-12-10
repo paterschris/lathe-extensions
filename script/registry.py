@@ -44,6 +44,7 @@ KNOWN_LATHE_CAPABILITIES = {
     "tasks:spawn",
     "ui:views",
     "ui:decorations",
+    "diagnostics:read",
 }
 
 
