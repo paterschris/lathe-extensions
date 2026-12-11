@@ -20,6 +20,9 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Test registry.py
+        run: python3 -m unittest discover -s script
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-wasip2
