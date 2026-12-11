@@ -1,0 +1,3 @@
+[submodule "extensions/codacy-lathe"]
+	path = extensions/codacy-lathe
+	url = https://github.com/paterschris/lathe-codacy
