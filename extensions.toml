@@ -9,4 +9,4 @@
 [codacy-lathe]
 submodule = "extensions/codacy-lathe"
 path = "extension"
-version = "0.2.0"
+version = "0.2.1"

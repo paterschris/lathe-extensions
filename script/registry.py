@@ -15,11 +15,12 @@ from __future__ import annotations
 import argparse
 import datetime
 import hashlib
+import io
 import json
 import re
-import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import tomllib
 from dataclasses import dataclass
@@ -194,17 +195,53 @@ def package(listing: Listing, extension_cli: str, dist_dir: Path) -> dict:
             check=True,
         )
         manifest = json.loads((Path(output) / "manifest.json").read_text())
-        # extension_cli's manifest.json has no Lathe-specific fields.
+        # extension_cli writes manifest.json and the archive's extension.toml
+        # from Zed's manifest type, which has no Lathe-specific fields.
         source_manifest = load_extension_manifest(listing)
-        manifest["requires"] = source_manifest.get("requires", [])
-        manifest["lathe_capabilities"] = source_manifest.get("lathe_capabilities", [])
+        lathe_fields = {
+            "requires": source_manifest.get("requires", []),
+            "lathe_capabilities": source_manifest.get("lathe_capabilities", []),
+        }
+        manifest.update(lathe_fields)
         archive = dist_dir / listing.archive_name
-        shutil.copyfile(Path(output) / "archive.tar.gz", archive)
+        restore_lathe_fields(Path(output) / "archive.tar.gz", archive, lathe_fields)
 
     return {
         "manifest": manifest,
         "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
     }
+
+
+def restore_lathe_fields(source: Path, destination: Path, lathe_fields: dict) -> None:
+    """Copies the archive at `source` to `destination` with `lathe_fields`
+    added to its extension.toml. Lathe reads them from the installed
+    extension.toml when loading the extension, so without them a Lathe
+    extension loads with no Lathe capabilities."""
+    lines = [
+        f"{key} = {json.dumps(value)}" for key, value in lathe_fields.items() if value
+    ]
+    with tarfile.open(source, "r:gz") as reader, tarfile.open(destination, "w:gz") as writer:
+        found = False
+        for member in reader.getmembers():
+            data = reader.extractfile(member) if member.isfile() else None
+            if member.name.removeprefix("./") == "extension.toml":
+                found = True
+                toml_text = data.read().decode() if data else ""
+                existing = tomllib.loads(toml_text)
+                if clash := sorted(set(lathe_fields) & set(existing)):
+                    raise SystemExit(f"{source}: extension.toml already has {clash}")
+                # Top-level keys have to come before the first table.
+                toml_text = "\n".join(lines + [toml_text]) if lines else toml_text
+                restored = tomllib.loads(toml_text)
+                if any(restored.get(key, []) != value for key, value in lathe_fields.items()):
+                    raise SystemExit(f"{source}: couldn't add the Lathe fields to extension.toml")
+                payload = toml_text.encode()
+                member.size = len(payload)
+                writer.addfile(member, io.BytesIO(payload))
+            else:
+                writer.addfile(member, data)
+        if not found:
+            raise SystemExit(f"{source}: no extension.toml in the archive")
 
 
 def index_entry(listing: Listing, packaged: dict, download_base_url: str) -> dict:
