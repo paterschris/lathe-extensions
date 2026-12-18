@@ -1,3 +1,9 @@
 [submodule "extensions/codacy-lathe"]
 	path = extensions/codacy-lathe
 	url = https://github.com/paterschris/lathe-codacy
+[submodule "extensions/gh-actions"]
+	path = extensions/gh-actions
+	url = https://github.com/paterschris/lathe-gh-actions
+[submodule "extensions/plantuml-preview"]
+	path = extensions/plantuml-preview
+	url = https://github.com/paterschris/lathe-plantuml
