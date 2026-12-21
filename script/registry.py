@@ -143,29 +143,7 @@ def validate(listings: list[Listing], published: dict[str, dict]) -> list[str]:
             errors.append(f"{prefix}: {error}")
             continue
 
-        if manifest.get("id") != listing.id:
-            errors.append(f"{prefix}: extension.toml id is {manifest.get('id')!r}")
-        if manifest.get("version") != listing.version:
-            errors.append(
-                f"{prefix}: extensions.toml says {listing.version}, "
-                f"extension.toml says {manifest.get('version')}"
-            )
-        if not manifest.get("repository"):
-            errors.append(f"{prefix}: extension.toml must set repository")
-        requires = manifest.get("requires", [])
-        if not isinstance(requires, list) or not all(isinstance(r, str) for r in requires):
-            errors.append(f"{prefix}: requires must be a list of strings")
-        elif unknown := sorted(set(requires) - KNOWN_REQUIREMENTS):
-            errors.append(f"{prefix}: unknown requirements {unknown}")
-        capabilities = manifest.get("lathe_capabilities", [])
-        if not isinstance(capabilities, list) or not all(
-            isinstance(c, str) for c in capabilities
-        ):
-            errors.append(f"{prefix}: lathe_capabilities must be a list of strings")
-        elif unknown := sorted(set(capabilities) - KNOWN_LATHE_CAPABILITIES):
-            errors.append(f"{prefix}: unknown lathe_capabilities {unknown}")
-        elif capabilities and "lathe" not in requires:
-            errors.append(f'{prefix}: lathe_capabilities need requires = ["lathe"]')
+        errors.extend(manifest_errors(listing, manifest))
 
         previous = published.get(listing.id)
         if (
@@ -177,6 +155,35 @@ def validate(listings: list[Listing], published: dict[str, dict]) -> list[str]:
                 f"{prefix}: source changed but version is still {listing.version}; "
                 "bump the version in extension.toml and extensions.toml"
             )
+    return errors
+
+
+def manifest_errors(listing: Listing, manifest: dict) -> list[str]:
+    prefix = listing.id
+    errors = []
+    if manifest.get("id") != listing.id:
+        errors.append(f"{prefix}: extension.toml id is {manifest.get('id')!r}")
+    if manifest.get("version") != listing.version:
+        errors.append(
+            f"{prefix}: extensions.toml says {listing.version}, "
+            f"extension.toml says {manifest.get('version')}"
+        )
+    if not manifest.get("repository"):
+        errors.append(f"{prefix}: extension.toml must set repository")
+    requires = manifest.get("requires", [])
+    if not isinstance(requires, list) or not all(isinstance(r, str) for r in requires):
+        errors.append(f"{prefix}: requires must be a list of strings")
+    elif unknown := sorted(set(requires) - KNOWN_REQUIREMENTS):
+        errors.append(f"{prefix}: unknown requirements {unknown}")
+    capabilities = manifest.get("lathe_capabilities", [])
+    if not isinstance(capabilities, list) or not all(
+        isinstance(c, str) for c in capabilities
+    ):
+        errors.append(f"{prefix}: lathe_capabilities must be a list of strings")
+    elif unknown := sorted(set(capabilities) - KNOWN_LATHE_CAPABILITIES):
+        errors.append(f"{prefix}: unknown lathe_capabilities {unknown}")
+    elif capabilities and "lathe" not in requires:
+        errors.append(f'{prefix}: lathe_capabilities need requires = ["lathe"]')
     return errors
 
 
