@@ -9,7 +9,7 @@
 [codacy-lathe]
 submodule = "extensions/codacy-lathe"
 path = "extension"
-version = "0.2.1"
+version = "0.3.0"
 
 [gh-actions]
 submodule = "extensions/gh-actions"
